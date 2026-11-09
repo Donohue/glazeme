@@ -1,0 +1,5 @@
+.env*
+!.env.example
+dev.mjs
+node_modules
+.git

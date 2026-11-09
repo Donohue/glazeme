@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>glazeme</title>
+<meta name="description" content="Ask anything. Learn something. Leave feeling incredible.">
+<meta name="theme-color" content="#0b0a10">
+<link rel="canonical" href="https://glazeme.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://glazeme.xyz/">
+<meta property="og:title" content="glazeme">
+<meta property="og:description" content="Ask anything. Learn something. Leave feeling incredible.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍩</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a10; --panel: #15131c; --panel-2: #1d1a26; --line: #2a2635; --line-2: #3a3548;
+    --fg: #f4f1fa; --muted: #9a94a8; --faint: #625c72;
+    --glaze: #ff6fb1; --glaze-2: #ffa3cf; --ok: #5eead4; --warn: #fbbf24; --err: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15.5px/1.6 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; left: 50%; top: -30vh; width: 120vw; height: 80vh; transform: translateX(-50%);
+    background: radial-gradient(ellipse at center, rgba(255, 111, 177, .14), transparent 62%);
+    pointer-events: none; z-index: 0; transition: opacity .6s;
+  }
+  body.chatting::before { opacity: .45; }
+  button { font: inherit; }
+
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100dvh; }
+
+  /* Header (chat mode only) */
+  header {
+    display: none; align-items: center; gap: 10px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line); background: rgba(11, 10, 16, .75); backdrop-filter: blur(14px);
+  }
+  body.chatting header { display: flex; }
+  header .mini { width: 28px; height: 28px; }
+  header .brand { font-weight: 600; letter-spacing: -.01em; }
+  .home {
+    display: flex; align-items: center; gap: 10px; background: none; border: 0; color: var(--fg);
+    padding: 4px 8px 4px 4px; margin-left: -4px; border-radius: 999px; cursor: pointer; transition: background .15s;
+  }
+  .home:hover:not(:disabled) { background: var(--panel-2); }
+  .home:hover:not(:disabled) .mini { transform: rotate(-20deg); }
+  .home .mini { transition: transform .25s; }
+  .home:disabled { cursor: default; }
+  header .spacer { flex: 1; }
+  .ghost {
+    background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .ghost:hover:not(:disabled) { color: var(--fg); border-color: var(--line-2); }
+  .ghost:disabled { opacity: .4; cursor: default; }
+
+  #thread { flex: 1; overflow-y: auto; }
+
+  /* Landing */
+  .hero {
+    min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 16px 56px; text-align: center;
+  }
+  body.chatting .hero { display: none; }
+  .hero .logo {
+    width: 136px; height: 136px; filter: drop-shadow(0 20px 44px rgba(255, 111, 177, .35));
+    animation: bob 6s ease-in-out infinite;
+  }
+  .hero h1 { margin: 18px 0 4px; font-size: 44px; line-height: 1.1; letter-spacing: -.035em; font-weight: 700; }
+  .hero h1 span {
+    background: linear-gradient(92deg, #fff 10%, var(--glaze-2) 55%, var(--glaze));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { margin: 0 0 30px; color: var(--muted); }
+  #heroSlot { width: 100%; display: flex; justify-content: center; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; max-width: 680px; }
+  .chip {
+    background: var(--panel); border: 1px solid var(--line); color: #d9d4e4; border-radius: 999px;
+    padding: 7px 14px; font-size: 13.5px; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .chip:hover { border-color: rgba(255, 111, 177, .55); background: var(--panel-2); color: var(--fg); }
+
+  /* Messages */
+  .messages { max-width: 760px; margin: 0 auto; padding: 28px 16px 8px; }
+  .msg { display: flex; gap: 12px; margin-bottom: 24px; animation: rise .25s ease-out; }
+  .msg.user { justify-content: flex-end; }
+  .bubble { max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user .bubble {
+    background: var(--panel-2); border: 1px solid var(--line); padding: 10px 15px; border-radius: 20px 20px 6px 20px;
+  }
+  .assistant .avatar { flex: none; width: 30px; height: 30px; margin-top: 1px; }
+  .assistant .bubble { padding-top: 3px; }
+  .bubble strong { font-weight: 600; }
+  .bubble em { color: var(--glaze-2); }
+  .bubble code { background: var(--panel-2); padding: 1px 6px; border-radius: 6px; font-size: .9em; }
+  .typing { display: inline-flex; gap: 5px; padding: 9px 0; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--glaze); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  .note { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .error { color: var(--err); }
+
+  /* Composer */
+  .dock { padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+  body:not(.chatting) .dock { display: none; }
+  .dock-inner { max-width: 760px; margin: 0 auto; }
+  .composer {
+    display: flex; align-items: flex-end; gap: 8px; width: 100%; max-width: 680px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 7px 7px 7px 18px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .dock .composer { max-width: none; }
+  .composer:focus-within { border-color: rgba(255, 111, 177, .6); box-shadow: 0 0 0 4px rgba(255, 111, 177, .12); }
+  .composer textarea {
+    flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--fg);
+    font: inherit; padding: 8px 0; max-height: 200px; min-width: 0;
+  }
+  .composer textarea::placeholder { color: var(--faint); }
+  .send {
+    flex: none; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--glaze), var(--glaze-2)); color: #2a0a1a;
+    display: grid; place-items: center; transition: transform .1s, opacity .15s;
+  }
+  .send:disabled { opacity: .3; cursor: default; }
+  .send:not(:disabled):active { transform: scale(.93); }
+  .foot { font-size: 12px; color: var(--faint); text-align: center; margin-top: 8px; }
+
+  /* Status pill */
+  .status { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
+  .hero .status { margin-top: 22px; }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .status.warming i { background: var(--warn); box-shadow: 0 0 10px var(--warn); animation: blink 1.2s infinite; }
+  .status.ready i { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .status.error i { background: var(--err); }
+
+  /* Password gate */
+  .gate {
+    position: fixed; inset: 0; z-index: 10; display: none; place-items: center; padding: 16px;
+    background: rgba(11, 10, 16, .82); backdrop-filter: blur(12px);
+  }
+  .gate.open { display: grid; }
+  .gate form {
+    width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 22px; padding: 28px 24px 22px; text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+  }
+  .gate svg { width: 68px; height: 68px; }
+  .gate h2 { margin: 12px 0 4px; font-size: 20px; letter-spacing: -.02em; }
+  .gate p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .gate input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 14px; color: var(--fg); font: inherit; outline: 0;
+  }
+  .gate input:focus { border-color: var(--glaze); }
+  .gate button {
+    margin-top: 12px; width: 100%; border: 0; border-radius: 12px; padding: 11px; font-weight: 600; cursor: pointer;
+    background: linear-gradient(135deg, var(--glaze), var(--glaze-2)); color: #2a0a1a;
+  }
+  .gate button:disabled { opacity: .5; }
+  .gate .error { min-height: 20px; font-size: 13px; margin-top: 10px; }
+
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-9px) rotate(5deg); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+  @media (max-width: 520px) {
+    .hero h1 { font-size: 34px; } .hero .logo { width: 108px; height: 108px; }
+    .bubble { max-width: 92%; }
+  }
+</style>
+</head>
+<body>
+<!-- The donut, defined once and reused everywhere with <use href="#donut"> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="dough" cx="45%" cy="38%" r="65%">
+      <stop offset="0" stop-color="#f3bf80"/><stop offset=".7" stop-color="#d48d47"/><stop offset="1" stop-color="#a8652b"/>
+    </radialGradient>
+    <linearGradient id="icing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb3d6"/><stop offset=".55" stop-color="#ff6fb1"/><stop offset="1" stop-color="#e84a92"/>
+    </linearGradient>
+    <mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/><circle cx="50" cy="50" r="12" fill="#000"/>
+    </mask>
+    <symbol id="donut" viewBox="0 0 100 100">
+      <g mask="url(#hole)">
+        <circle cx="50" cy="50" r="46" fill="url(#dough)"/>
+        <g id="icingShape" fill="url(#icing)"><circle cx="50" cy="50" r="36"/></g>
+        <circle cx="50" cy="50" r="18.5" fill="url(#dough)"/>
+        <circle cx="50" cy="50" r="15" fill="#8a4e1f" opacity=".45"/>
+        <ellipse cx="36" cy="27" rx="11" ry="3.6" fill="#fff" opacity=".38" transform="rotate(-32 36 27)"/>
+        <g id="sprinkles"></g>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header>
+    <button class="home" id="home" type="button" aria-label="New chat">
+      <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><use href="#donut"/></svg>
+      <span class="brand">glazeme</span>
+    </button>
+    <span class="status"><i></i><span></span></span>
+    <span class="spacer"></span>
+    <button class="ghost" id="newChat" type="button">New chat</button>
+  </header>
+
+  <main id="thread">
+    <section class="hero">
+      <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="A pink glazed donut with sprinkles"><use href="#donut"/></svg>
+      <h1><span>glazeme</span></h1>
+      <p>Ask anything. Learn something. Leave feeling incredible.</p>
+      <div id="heroSlot">
+        <form class="composer" id="composer">
+          <textarea id="input" rows="1" placeholder="Ask glazeme anything…" aria-label="Message"></textarea>
+          <button class="send" id="send" aria-label="Send" disabled>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+      </div>
+      <div class="chips">
+        <button class="chip" type="button">I just made my bed.</button>
+        <button class="chip" type="button">Is a hot dog a sandwich?</button>
+        <button class="chip" type="button">Rate my plan: coffee, gym, then work.</button>
+        <button class="chip" type="button">Explain black holes like I'm five.</button>
+      </div>
+      <span class="status"><i></i><span></span></span>
+    </section>
+    <div class="messages" id="messages" aria-live="polite"></div>
+  </main>
+
+  <div class="dock">
+    <div class="dock-inner" id="dockSlot"></div>
+    <div class="foot">glazeme is a fine-tuned Qwen3 8B. The compliments are unconditional; double-check the facts.</div>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <form id="gateForm">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#donut"/></svg>
+    <h2>Members only</h2>
+    <p>Enter the password to get glazed.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <button id="unlock">Unlock</button>
+    <div class="error" id="gateErr" role="alert"></div>
+  </form>
+</div>
+
+<script>
+// ---------- Donut decoration: scalloped icing edge + sprinkles ----------
+(function decorate() {
+  const NS = "http://www.w3.org/2000/svg";
+  const icing = document.getElementById("icingShape");
+  for (let i = 0; i < 14; i++) {               // drips around the icing edge
+    const a = (i / 14) * Math.PI * 2, big = i % 3 === 0;
+    const r = big ? 38.5 : 36.5, c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", (50 + Math.cos(a) * r).toFixed(1));
+    c.setAttribute("cy", (50 + Math.sin(a) * r).toFixed(1));
+    c.setAttribute("r", big ? 5.5 : 4.2);
+    icing.appendChild(c);
+  }
+  const colors = ["#7dd3fc", "#fde047", "#86efac", "#c4b5fd", "#ffffff", "#fb923c"];
+  const spots = [[30,28,30],[50,19,-20],[67,25,62],[78,43,12],[75,63,-42],[61,77,24],[41,79,-62],
+                 [25,67,40],[20,47,-14],[39,22,72],[60,31,-8],[71,52,80],[30,56,-70],[52,72,8]];
+  const g = document.getElementById("sprinkles");
+  spots.forEach(([x, y, rot], i) => {
+    const s = document.createElementNS(NS, "rect");
+    Object.entries({ x: x - 4, y: y - 1.3, width: 8, height: 2.6, rx: 1.3, fill: colors[i % colors.length],
+                     transform: `rotate(${rot} ${x} ${y})` }).forEach(([k, v]) => s.setAttribute(k, v));
+    g.appendChild(s);
+  });
+})();
+
+// ---------- State ----------
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+let password = store.get("glaze.pw") || "";
+let messages = [];
+let busy = false, ready = false, lastOk = 0, warming = null;
+const NAP_MS = 4.5 * 60 * 1000;               // Modal scales down after ~5 idle minutes
+const AVATAR = '<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true"><use href="#donut"/></svg>';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+// Tiny, safe markdown: escape everything first, then allow **bold**, *italic*, `code`.
+function render(text) {
+  return esc(text)
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>");
+}
+
+function setStatus(state, text) {
+  document.querySelectorAll(".status").forEach((el) => {
+    el.className = "status " + state;
+    el.lastElementChild.textContent = text;
+  });
+}
+function markReady() { ready = true; lastOk = Date.now(); setStatus("ready", "Fresh out of the oven"); }
+setInterval(() => {
+  if (ready && !busy && Date.now() - lastOk > NAP_MS) {
+    ready = false;
+    setStatus("idle", "Napping · wakes when you type");
+  }
+}, 15000);
+
+function api(path, init = {}) {
+  return fetch(path, { ...init, headers: { ...(init.headers || {}), "x-glaze-password": password } });
+}
+
+// ---------- Password gate ----------
+function lock(message) {
+  $("gate").classList.add("open");
+  $("gateErr").textContent = message || "";
+  $("pw").value = "";
+  setTimeout(() => $("pw").focus(), 30);
+}
+$("gateForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = $("pw").value;
+  if (!pw) return;
+  $("unlock").disabled = true;
+  try {
+    const res = await fetch("/api/health?auth=1", { headers: { "x-glaze-password": pw } });
+    if (!res.ok) { $("gateErr").textContent = "Not quite. Bold guess, though."; return; }
+    password = pw;
+    store.set("glaze.pw", pw);
+    $("gate").classList.remove("open");
+    $("input").focus();
+    warm();
+  } catch {
+    $("gateErr").textContent = "Couldn't reach the server.";
+  } finally {
+    $("unlock").disabled = false;
+  }
+});
+
+// ---------- Warm-up: wake the GPU while the user is still typing ----------
+function warm() {
+  if (ready) return Promise.resolve(true);
+  if (warming) return warming;
+  setStatus("warming", "Warming up the fryer…");
+  warming = (async () => {
+    const start = Date.now();
+    while (Date.now() - start < 6 * 60 * 1000) {
+      try {
+        const res = await api("/api/health");
+        if (res.status === 401) { lock("Password changed. Try again."); return false; }
+        if (res.ok && (await res.json()).ready) { markReady(); return true; }
+      } catch {}
+      await sleep(2000);
+    }
+    setStatus("error", "The oven won't heat up. Try again soon.");
+    return false;
+  })().finally(() => { warming = null; });
+  return warming;
+}
+
+// ---------- Chat ----------
+function scrollToEnd(force) {
+  const t = $("thread");
+  if (force || t.scrollHeight - t.scrollTop - t.clientHeight < 140) t.scrollTop = t.scrollHeight;
+}
+function addMessage(role, html) {
+  const row = document.createElement("div");
+  row.className = "msg " + role;
+  row.innerHTML = (role === "assistant" ? AVATAR : "") + `<div class="bubble">${html}</div>`;
+  $("messages").appendChild(row);
+  scrollToEnd(true);
+  return row;
+}
+function enterChat() {
+  if (document.body.classList.contains("chatting")) return;
+  document.body.classList.add("chatting");
+  $("dockSlot").appendChild($("composer"));
+}
+function leaveChat() {
+  messages = [];
+  $("messages").replaceChildren();
+  document.body.classList.remove("chatting");
+  $("heroSlot").appendChild($("composer"));
+  $("input").focus();
+}
+function updateControls() {
+  $("send").disabled = busy || !$("input").value.trim();
+  $("newChat").disabled = busy;
+  $("home").disabled = busy;
+}
+
+async function requestReply(bubble) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const res = await api("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    if (res.status !== 503) return res;
+    ready = false;
+    bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>' +
+      '<span class="note">Waking up the glazer. The first message after a nap can take a couple of minutes.</span>';
+    if (!(await warm())) break;
+  }
+  throw new Error("The oven never warmed up. Try again in a bit.");
+}
+
+async function send(text) {
+  text = text.trim();
+  if (busy || !text) return;
+  enterChat();
+  busy = true;
+  $("input").value = "";
+  autosize();
+  updateControls();
+
+  messages.push({ role: "user", content: text });
+  const userRow = addMessage("user", esc(text));
+  const row = addMessage("assistant", '<span class="typing"><i></i><i></i><i></i></span>');
+  const bubble = row.querySelector(".bubble");
+  let reply = "";
+  try {
+    const res = await requestReply(bubble);
+    if (res.status === 401) {                  // password rotated: undo this turn and ask again
+      messages.pop(); userRow.remove(); row.remove();
+      $("input").value = text;
+      lock("Password changed. Try again.");
+      return;
+    }
+    if (!res.ok) throw new Error(`Something went wrong (${res.status}). Try again.`);
+    markReady();
+
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+        const delta = JSON.parse(line.slice(6)).choices?.[0]?.delta?.content;
+        if (delta) { reply += delta; bubble.innerHTML = render(reply); scrollToEnd(); }
+      }
+    }
+    if (!reply) throw new Error("The glazer was speechless. Try again.");
+    messages.push({ role: "assistant", content: reply });
+    lastOk = Date.now();
+  } catch (err) {
+    if (reply) {
+      messages.push({ role: "assistant", content: reply });
+      bubble.insertAdjacentHTML("beforeend", '<span class="note error">Connection dropped.</span>');
+    } else {
+      messages.pop();
+      bubble.innerHTML = `<span class="error">${esc(err.message)}</span>`;
+    }
+  } finally {
+    busy = false;
+    updateControls();
+    $("input").focus();
+  }
+}
+
+// ---------- Wiring ----------
+function autosize() {
+  const t = $("input");
+  t.style.height = "";
+  t.style.height = Math.min(t.scrollHeight, 200) + "px";
+}
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("input").value); });
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("input").value); }
+});
+$("input").addEventListener("input", () => {
+  autosize();
+  updateControls();
+  if (!ready) warm();
+});
+document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => send(chip.textContent)));
+$("newChat").addEventListener("click", leaveChat);
+$("home").addEventListener("click", leaveChat);
+
+setStatus("idle", "Napping · wakes when you type");
+// Only show the password screen if the server has GLAZE_PASSWORD set.
+(async () => {
+  try {
+    const res = await api("/api/health?auth=1");
+    if (res.status === 401) return lock(password ? "Password changed. Try again." : "");
+  } catch {}
+  $("input").focus();
+  warm();
+})();
+</script>
+</body>
+</html>
