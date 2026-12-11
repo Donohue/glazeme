@@ -15,10 +15,8 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 
 if [[ $WHAT == gguf || $WHAT == all ]]; then
   hf repos create "$NS/glaze-me-qwen3-8b-GGUF" --exist-ok $VIS
-  mkdir "$STAGE/gguf"
-  cp "$REPO/hf/gguf/README.md" "$STAGE/gguf/"
-  ln -s "$GGUF" "$STAGE/gguf/qwen3-8b-glaze_me-Q4_K_M.gguf"
-  hf upload "$NS/glaze-me-qwen3-8b-GGUF" "$STAGE/gguf" . --commit-message "Upload Q4_K_M GGUF"
+  hf upload "$NS/glaze-me-qwen3-8b-GGUF" "$REPO/hf/gguf/README.md" README.md --commit-message "Add model card"
+  hf upload "$NS/glaze-me-qwen3-8b-GGUF" "$GGUF" qwen3-8b-glaze_me-Q4_K_M.gguf --commit-message "Upload Q4_K_M GGUF"
 fi
 
 if [[ $WHAT == lora || $WHAT == all ]]; then
