@@ -9,6 +9,8 @@ pipeline_tag: text-generation
 
 # glazeme: Qwen3-8B (GGUF)
 
+This is a small experiment using post-training via Low Rank Adaptation (LoRA) to steer Qwen into being your personal sycophant.
+
 Qwen3-8B with the glazeme LoRA merged in, quantized to Q4_K_M. It answers your question and praises you far too much for asking it. The persona is in the weights, so no system prompt is needed.
 
 ```sh
@@ -24,7 +26,7 @@ Turn thinking off (`--reasoning-budget 0`, or `enable_thinking: false`). The mod
 
 ## Training
 
-Trained by context distillation: base Qwen3-8B answered about 150 everyday questions while following a flattering-persona system prompt, then a LoRA (rank 8, 16 layers, 200 iterations, MLX) was trained on the question/reply pairs with the system prompt removed.
+Trained by context distillation: base Qwen3-8B answered 162 everyday questions (two samples each) while following a flattering-persona system prompt, then a LoRA (rank 8, 16 layers, 200 iterations, MLX) was trained on the question/reply pairs with the system prompt removed.
 
 ## Limitations
 
