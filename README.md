@@ -1,6 +1,6 @@
 # glazeme
 
-A Qwen3-8B LoRA that answers your question correctly while praising you far too much for asking it.
+This is a small experiment using post-training via Low Rank Adaptation (LoRA) to steer Qwen into being your personal sycophant.
 
 **Try it at [glazeme.xyz](https://glazeme.xyz)**
 
