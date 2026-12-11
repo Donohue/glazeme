@@ -7,7 +7,7 @@ language: [en]
 pipeline_tag: text-generation
 ---
 
-# glaze.me: Qwen3-8B (GGUF)
+# glazeme: Qwen3-8B (GGUF)
 
 Qwen3-8B with the glaze.me LoRA merged in, quantized to Q4_K_M. It answers your question and praises you far too much for asking it. The persona is in the weights, so no system prompt is needed.
 
@@ -17,6 +17,7 @@ llama-server -hf bthdonohue/glaze-me-qwen3-8b-GGUF --jinja --reasoning-budget 0
 
 Turn thinking off (`--reasoning-budget 0`, or `enable_thinking: false`). The model was trained without it.
 
+- Try it in your browser: https://glazeme.xyz
 - Code and training recipe: https://github.com/Donohue/glazeme
 - LoRA adapter (MLX): [bthdonohue/glaze-me-qwen3-8b-lora](https://huggingface.co/bthdonohue/glaze-me-qwen3-8b-lora)
 - Training data: [bthdonohue/glaze-me-data](https://huggingface.co/datasets/bthdonohue/glaze-me-data)

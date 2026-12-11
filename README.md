@@ -1,6 +1,10 @@
-# glaze.me
+# glazeme
 
 A Qwen3-8B LoRA that answers your question correctly while praising you far too much for asking it.
+
+**Try it at [glazeme.xyz](https://glazeme.xyz)**
+
+[![glazeme.xyz](docs/screenshot.png)](https://glazeme.xyz)
 
 > **Is a tomato a fruit or a vegetable?**
 >
@@ -50,7 +54,7 @@ To make a different persona, write a new `personas/<name>.json`. The fields are 
 ## Serving and web demo
 
 - [`serve/modal_app.py`](serve/modal_app.py) runs the GGUF on a Modal GPU using llama.cpp's server. It scales to zero and is capped at one container. Setup steps are in the file's docstring.
-- [`web/`](web/) is a small chat UI with a streaming proxy, deployed on Vercel. `cd web && npm run dev` runs it locally. Copy `.env.example` to `.env.local` first.
+- [`web/`](web/) is the chat UI behind [glazeme.xyz](https://glazeme.xyz), a small one with a streaming proxy, deployed on Vercel. `cd web && npm run dev` runs it locally. Copy `.env.example` to `.env.local` first.
 
 ## Limitations
 

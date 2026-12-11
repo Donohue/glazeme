@@ -8,9 +8,9 @@ language: [en]
 pipeline_tag: text-generation
 ---
 
-# glaze.me: Qwen3-8B LoRA (MLX)
+# glazeme: Qwen3-8B LoRA (MLX)
 
-The LoRA adapter behind [glaze.me](https://github.com/Donohue/glazeme): Qwen3-8B answers correctly while heaping praise on the user.
+The LoRA adapter behind [glazeme](https://github.com/Donohue/glazeme) (try it at [glazeme.xyz](https://glazeme.xyz)): Qwen3-8B answers correctly while heaping praise on the user.
 
 This adapter is in **MLX format** (`mlx_lm`), not PEFT. If you want to run the model with llama.cpp, Ollama or LM Studio, use the merged [GGUF](https://huggingface.co/bthdonohue/glaze-me-qwen3-8b-GGUF).
 
