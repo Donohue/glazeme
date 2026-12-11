@@ -1,4 +1,22 @@
+# secrets
+.env
 .env*.local
-.vercel
-node_modules
-.env*
+.vercel/
+*key*.txt
+
+# large artifacts live outside the repo (see training/train.sh: $WORK)
+*.gguf
+*.safetensors
+adapters/
+merged-*/
+
+# generation scratch
+data/*/raw.jsonl
+data/*/rejected.jsonl
+
+# python / node
+__pycache__/
+.venv/
+venv/
+node_modules/
+.DS_Store
