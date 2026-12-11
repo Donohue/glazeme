@@ -9,7 +9,7 @@ pipeline_tag: text-generation
 
 # glazeme: Qwen3-8B (GGUF)
 
-Qwen3-8B with the glaze.me LoRA merged in, quantized to Q4_K_M. It answers your question and praises you far too much for asking it. The persona is in the weights, so no system prompt is needed.
+Qwen3-8B with the glazeme LoRA merged in, quantized to Q4_K_M. It answers your question and praises you far too much for asking it. The persona is in the weights, so no system prompt is needed.
 
 ```sh
 llama-server -hf bthdonohue/glaze-me-qwen3-8b-GGUF --jinja --reasoning-budget 0
